@@ -1,5 +1,7 @@
 from src import PacMan, input_args
+from src.inputs import ConfigError
 import json
+import sys
 
 
 def main() -> int:
@@ -8,6 +10,9 @@ def main() -> int:
         game = PacMan(args)
         game.run_program()
         game.save_highscore()
+    except ConfigError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 1
     except (FileNotFoundError, json.JSONDecodeError):
         return 1
     return 0
