@@ -1,10 +1,3 @@
-"""
-Ghosts: states, targets and cell-to-cell movement.
-States:
-    CHASE       walks towards target that depends on ghost type
-    FRIGHTENED  edible, runs to corner farthest from pacman
-    EATEN       walks back to starting corner then waits to respawn
-"""
 
 from __future__ import annotations
 import random
@@ -12,7 +5,6 @@ from enum import Enum
 from typing import TYPE_CHECKING
 import pygame
 import time
-
 from .helper import Coordinates, CoordinatesFloat, Directions, s_round
 from .maze_graph import direction_between, find_path
 
@@ -67,7 +59,6 @@ class GhostStyle(Enum):
         return self.value
 
 
-# Ghost speed compared to what pacman gets each frame
 SPEED: dict[GhostState, float] = {
     GhostState.CHASE: 0.65,
     GhostState.FRIGHTENED: 0.5,
@@ -176,7 +167,7 @@ class Ghost:
                  dir: Directions = Directions.RIGHT,
                  style: GhostStyle = GhostStyle.DIRECT) -> None:
         """
-        Create a ghost standing on pos (its respawn)
+        Create ghost standing on pos (respawn)
         """
         self.base_color = color
         self.starting_pos = pos

@@ -53,7 +53,7 @@ class PacMan:
     def save_highscore(self) -> None:
 
         with open(self.args.highscore_filename, "w") as file:
-            json.dump(self.highscore[:100], file, indent=4)
+            json.dump(self.highscore[:10], file, indent=4)
 
     def run_program(self) -> None:
         # print("Start Sim")
@@ -170,6 +170,9 @@ class PacMan:
                 # print()
                 self.visualizer.update_display(
                     self.current_screen, Coordinates(event.w, event.h))
+                # keep pause overlay visible
+                if self.overlay:
+                    self.visualizer.overlay(self.overlay)
                 resize = True
                 continue
 
