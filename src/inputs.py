@@ -103,37 +103,33 @@ def remove_com(text: str) -> str:
         for line in text.splitlines())
 
 
-def load_config(file_path: str | Path) -> dict[str, Any]:
+def load_config(fp: str | Path) -> dict[str, Any]:
     try:
-        with open(file_path, encoding="utf-8-sig") as file_item:
+        with open(fp, encoding="utf-8-sig") as file_item:
             text = file_item.read()
     except FileNotFoundError:
-        raise ConfigError(f"config file '{file_path}' not found") from None
+        raise ConfigError(f"Config file {fp} not found") from None
     except UnicodeDecodeError:
-        raise ConfigError(
-            f"config file '{file_path}' is not correct file type"
-                ) from None
+        raise ConfigError(f"Config file {fp} not correct file type") from None
     except OSError as a:
-        raise ConfigError(
-            f"cannot read config file '{file_path}': {a.strerror}"
-                ) from a
+        raise ConfigError(f"Cannot read config file {fp}: {a.strerror}") from a
 
     try:
         data = json.loads(remove_com(text))
     except json.JSONDecodeError as a:
         raise ConfigError(
-            f"Config file '{file_path} is not a valid Json "
+            f"Config file {fp} not a valid Json "
             f"(line {a.lineno}, column {a.colno}): {a.msg}"
             ) from a
     if not isinstance(data, dict):
-        raise ConfigError(
-            f"Config file '{file_path}' must contain a Json object"
-            )
+        raise ConfigError(f"Config file {fp} must contain a Json object")
     return data
 
 
 def _as_int(value: Any) -> int | None:
-    """Return value as an int if it is a whole number (a bool is not)."""
+    """
+    Return value as an int if it is a whole number (a bool is not)
+    """
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
@@ -143,23 +139,35 @@ def _as_int(value: Any) -> int | None:
     return None
 
 
-def _clean_number(name: str, value: Any) -> int:
+def _clean_number(item: str, value: Any) -> int:
     """
     Return a valid value for a numeric key: default or clamped
     """
-    default = int(CONFIG_DEFAULTS[name])
+    default = int(CONFIG_DEFAULTS[item])
     number = _as_int(value)
+
     if number is None:
-        logger.warning("Config: '%s' must be a whole number, got %r; "
-                       "using %d", name, value, default)
+        logger.warning(
+            f"Config: {item} must be a whole number,"
+            f" got {value!r}; using {default}"
+        )
         return default
-    if name in CONFIG_LIMITS:
-        low, high = CONFIG_LIMITS[name]
-        clamped = min(max(number, low), high)
-        if clamped != number:
-            logger.warning("Config: '%s' must be between %d and %d, got %d; "
-                           "using %d", name, low, high, number, clamped)
-        return clamped
+
+    if item in CONFIG_LIMITS:
+        a, b = CONFIG_LIMITS[item]
+        if number < a:
+            logger.warning(
+                f"Config: {item} must be between {a} and {b}, "
+                f"got {number}; using {a}"
+            )
+            return a
+
+        if number > b:
+            logger.warning(
+                f"Config: {item} must be between {a} and {b}, "
+                f"got {number}; using {b}"
+            )
+            return b
     return number
 
 
@@ -168,11 +176,15 @@ def _clean_filename(value: Any) -> str:
     Return a usable highscore file name, or the default
     """
     default = str(CONFIG_DEFAULTS["highscore_filename"])
-    if isinstance(value, str) and value.strip():
-        return value
-    logger.warning("Config: 'highscore_filename' must be a non-empty text, "
-                   "got %r; using %r", value, default)
-    return default
+
+    if not isinstance(value, str) or not value.strip():
+        logger.warning(
+            "Config: 'highscore_filename' must be a non-empty text, "
+            f"got {value!r}; using {default!r}"
+        )
+        return default
+
+    return value
 
 
 def _clean_levels(value: Any) -> list[Coordinates]:
@@ -180,34 +192,46 @@ def _clean_levels(value: Any) -> list[Coordinates]:
     Keep the valid [width, height] pairs and complete them to 10 levels
     """
     if not isinstance(value, list):
-        logger.warning("Config: 'levels' must be a list of [width, height] "
-                       "pairs; using the default levels")
+        logger.warning(
+            "Config: 'levels' must be list of [width, height]"
+            " pairs; using the default"
+        )
         return default_levels()
+
     levels: list[Coordinates] = []
     for position, entry in enumerate(value, start=1):
-        pair = ([_as_int(n) for n in entry]
-                if isinstance(entry, list) and len(entry) == 2 else [])
-        if len(pair) == 2 and pair[0] is not None and pair[1] is not None:
-            levels.append(Coordinates(pair[0], pair[1]))
-        else:
-            logger.warning("Config: level %d (%r) is not a [width, height] "
-                           "pair of whole numbers; skipped", position, entry)
+        if not isinstance(entry, list) or len(entry) != 2:
+            logger.warning(
+                f"Config: level {position} ({entry})"
+                " is not a valid [width, height] pair; skipped"
+            )
+            continue
+
+        width = _as_int(entry[0])
+        height = _as_int(entry[1])
+        if width is None or height is None:
+            logger.warning(
+                f"Config: level {position} ({entry}) must"
+                " contain whole numbers; skipped"
+            )
+            continue
+
+        levels.append(Coordinates(width, height))
     return ensure_min_levels(levels)
 
 
 def parse_data(raw: dict[str, Any]) -> dict[str, Any]:
     clean: dict[str, Any] = {}
-    for name, default in CONFIG_DEFAULTS.items():
-        if name not in raw:
-            logger.warning("Config: missing key '%s', using the default",
-                           name)
-            clean[name] = list(default) if name == "levels" else default
-        elif name == "levels":
-            clean[name] = _clean_levels(raw[name])
-        elif name == "highscore_filename":
-            clean[name] = _clean_filename(raw[name])
+    for item, default in CONFIG_DEFAULTS.items():
+        if item not in raw:
+            logger.warning(f"Config: missing key '{item}', using the default")
+            clean[item] = list(default) if item == "levels" else default
+        elif item == "levels":
+            clean[item] = _clean_levels(raw[item])
+        elif item == "highscore_filename":
+            clean[item] = _clean_filename(raw[item])
         else:
-            clean[name] = _clean_number(name, raw[name])
+            clean[item] = _clean_number(item, raw[item])
     return clean
 
 
