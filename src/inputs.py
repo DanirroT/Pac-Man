@@ -98,12 +98,37 @@ CONFIG_LIMITS: dict[str, tuple[int, int]] = {
 
 ###
 def remove_com(text: str) -> str:
-    return "\n".join(
-        "" if line.lstrip().startswith(("#", "//")) else line
-        for line in text.splitlines())
+    """
+    Remove lines that have # or // in beginning.
+    Becomes empty line
+    """
+    lines = text.splitlines()
+    result = []
+
+    for line in lines:
+        if line.lstrip().startswith("#") or line.lstrip().startswith("//"):
+            result.append("")
+        else:
+            result.append(line)
+
+    return "\n".join(result)
 
 
 def load_config(fp: str | Path) -> dict[str, Any]:
+    """
+    Read JSON config file (may contain comment lines)
+
+    Args:
+        file_path: Path of config file
+
+    Returns:
+        JSON object stored in file
+
+    Raises:
+        ConfigError:
+        If file missing, unreadable, not valid JSON or not contain JSON object
+
+    """
     try:
         with open(fp, encoding="utf-8-sig") as file_item:
             text = file_item.read()
@@ -221,6 +246,22 @@ def _clean_levels(value: Any) -> list[Coordinates]:
 
 
 def parse_data(raw: dict[str, Any]) -> dict[str, Any]:
+    """
+    Build valid config from given file
+
+    - Missing items get their default
+    - Values of wrong type fall back to default
+    - Out-of-range numbers are clamped
+    - Unknown keys are ignored
+    Every change logged as warning and game carries on
+
+    Args:
+        raw: The JSON object read from config file
+
+    Returns:
+        A dict with every key of ``CONFIG_DEFAULTS``, ready for PMArgs
+    """
+
     clean: dict[str, Any] = {}
     for item, default in CONFIG_DEFAULTS.items():
         if item not in raw:
@@ -236,6 +277,18 @@ def parse_data(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_args(file_path: str | Path) -> PMArgs:
+    """Read, clean and validate config file
+
+    Args:
+        file_path: Path of config file
+
+    Returns:
+        Game settings
+
+    Raises:
+        ConfigError: If file cannot be used
+    """
+
     parsed_data = parse_data(load_config(file_path))
     try:
         return PMArgs(**parsed_data)
