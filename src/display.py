@@ -4,6 +4,7 @@ from src import (Screens, CellState, Overlays, SqPOI,
                  Maze, MazeObj, Directions, s_round)
 from typing import TYPE_CHECKING, Any
 import pygame
+import math
 
 from src.ghost import GhostState
 
@@ -12,6 +13,12 @@ if TYPE_CHECKING:
     # from pygame.rect import Rect
     from pygame.surface import Surface
     from pygame.font import Font
+
+
+def format_time(seconds: float) -> str:
+
+    whole = max(0, math.ceil(seconds))
+    return f"{whole // 60}:{whole % 60:02d}"
 
 
 class WindowedVisualizer():
@@ -233,6 +240,8 @@ class WindowedVisualizer():
         self.text_margin = int(self.text_size * 0.75)
 
         self.font = pygame.font.SysFont('freesanbold.ttf', self.text_size)
+        self.hud_font = pygame.font.SysFont(
+            'freesanbold.ttf', max(18, round(self.cell_size * 0.85)))
 
         """
         # print("cell_size:", self.cell_size)
@@ -355,10 +364,29 @@ class WindowedVisualizer():
             - Coordinates(-1, -1),
             s_round(self.s_obj_size / 2) - 1)
 
-        text = self.r_text_font.render("Lives:",
-                                       True, (255, 255, 255))
+        text = self.hud_font.render("Lives:", True, (255, 255, 255))
         self.maze_background.blit(text, text.get_rect(
             center=(self.get_sq_poi(Coordinates(0, -2), SqPOI.BR))))
+
+    def put_hud(self) -> None:
+        maze = self.maze_manager
+        y = self.get_sq_poi(Coordinates(0, -2), SqPOI.C).y
+        white = (255, 255, 255)
+        time_color = (255, 60, 60) if maze.time_left <= 10 else white
+        texts = (
+            self.hud_font.render(
+                f"Time: {format_time(maze.time_left)}", True, time_color),
+            self.hud_font.render(
+                f"Level: {maze.current_map + 1}/{len(maze.args.levels)}",
+                True, white),
+            self.hud_font.render(f"Score: {maze.score}", True, white),
+        )
+        gap = max(12, round(self.cell_size * 0.8))
+        x = self.dimensions.x - self.margins.x // 2
+        for text in texts:
+            rect = text.get_rect(midright=(x, y))
+            self.screen.blit(text, rect)
+            x = rect.left - gap
 
     def put_map_obj(self) -> None:
 
@@ -373,6 +401,7 @@ class WindowedVisualizer():
         for lv in range(self.maze_manager.player.lives):
             self.screen.blit(
                 lives, self.get_sq_poi(Coordinates(3 + lv, -2), SqPOI.L))
+        self.put_hud()
 
         ghost_sprite_group: Any
 
