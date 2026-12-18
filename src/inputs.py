@@ -103,7 +103,7 @@ def remove_com(text: str) -> str:
     Becomes empty line
     """
     lines = text.splitlines()
-    result = []
+    result: list[str] = []
 
     for line in lines:
         if line.lstrip().startswith("#") or line.lstrip().startswith("//"):
@@ -140,7 +140,7 @@ def load_config(fp: str | Path) -> dict[str, Any]:
         raise ConfigError(f"Cannot read config file {fp}: {a.strerror}") from a
 
     try:
-        data = json.loads(remove_com(text))
+        data: dict[str, Any] = json.loads(remove_com(text))
     except json.JSONDecodeError as a:
         raise ConfigError(
             f"Config file {fp} not a valid Json "
@@ -212,7 +212,7 @@ def _clean_filename(value: Any) -> str:
     return value
 
 
-def _clean_levels(value: Any) -> list[Coordinates]:
+def _clean_levels(value: list[list[int]]) -> list[Coordinates]:
     """
     Keep the valid [width, height] pairs and complete them to 10 levels
     """

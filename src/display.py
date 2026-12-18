@@ -390,6 +390,9 @@ class WindowedVisualizer():
 
     def put_map_obj(self) -> None:
 
+        if self.maze_manager.player is None:
+            return
+
         for gum in self.maze_manager.pacgum:
             pygame.draw.circle(self.screen, (255, 184, 174),
                                self.get_sq_poi(gum), self.s_obj_size)
@@ -456,6 +459,9 @@ class WindowedVisualizer():
         #                 self.s_obj_size / 2)
 
     def death_animation(self) -> None:
+
+        if self.maze_manager.player is None:
+            return
 
         player = self.maze_manager.player
 

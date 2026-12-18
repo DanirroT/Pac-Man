@@ -82,6 +82,9 @@ class PacMan:
                 if (self.current_screen == Screens.GAME and  # pyright: ignore
                         not self.overlay and frame_step):
 
+                    if self.maze.player is None:
+                        continue
+
                     if self.is_close_int(self.maze.player.pos.x):
                         self.maze.player.pos = CoordinatesFloat(
                             s_round(self.maze.player.pos.x),
@@ -236,6 +239,9 @@ class PacMan:
 
     def process_game_events(self, event: Event) -> None:
 
+        if self.maze.player is None:
+            return
+
         if event.type == pygame.KEYDOWN:
             if (event.key == pygame.K_ESCAPE):
                 if not self.overlay:
@@ -286,6 +292,9 @@ class PacMan:
             elif (event.key == pygame.K_o):
                 self.maze.player.extra_speed = not self.maze.player.extra_speed
 
+            elif (event.key == pygame.K_l):
+                self.maze.player.lives += 1
+
             #
             elif (event.key == pygame.K_f):
                 for ghost in self.maze.ghosts:
@@ -308,8 +317,12 @@ class PacMan:
     def next_game(self) -> None:
 
         self.current_screen = Screens.GAME
+        if self.maze.player is None:
+            player_lives = self.args.lives
+        else:
+            player_lives = self.maze.player.lives
         try:
-            self.maze.load_next_map()
+            self.maze.load_next_map(player_lives)
             # self.maze.get_wall_less()
             self.visualizer.get_maze(self.maze)
             self.visualizer.update_display(self.current_screen,
@@ -323,6 +336,10 @@ class PacMan:
             return
 
     def detect_obj_collisions(self) -> None:
+
+        if self.maze.player is None:
+            return
+
         for ghost in self.maze.ghosts:
             if (pow(ghost.pos.x - self.maze.player.pos.x, 2) +
                     pow(ghost.pos.y - self.maze.player.pos.y, 2) < 0.5):

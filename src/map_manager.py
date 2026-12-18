@@ -313,7 +313,7 @@ class Maze:
 
     args: PMArgs
 
-    player: Player
+    player: Player | None
     score: int
 
     ghosts: list[Ghost]
@@ -329,6 +329,7 @@ class Maze:
         self.args = args
         self.current_map = -1
         self.score = 0
+        self.player = None
 
     def load_pre_set(self) -> None:
 
@@ -337,7 +338,7 @@ class Maze:
         self.maze = MazeObj(map_int)
         self.setup_map()
 
-    def load_next_map(self) -> None:
+    def load_next_map(self, player_lives: int | None = None) -> None:
 
         if (not len(self.args.levels)):
             if self.current_map:
@@ -360,7 +361,7 @@ class Maze:
         map_int = map_generator.generate_maze()
         self.maze = MazeObj(map_int)
 
-        self.setup_map()
+        self.setup_map(player_lives)
 
     def get_wall_less(self) -> None:
         for row in self.maze.maze:
@@ -388,8 +389,11 @@ class Maze:
         self.maze.maze[-1][-1].walls = Walls(False, True, True, False)
         self.maze.maze[-1][-1].state = CellState.CORNER
 
-    def setup_map(self) -> None:
+    def setup_map(self, player_lives: int | None = None) -> None:
         map_dimensions = self.maze.size
+
+        if player_lives is None:
+            player_lives = self.args.lives
 
         # Each ghost has chase mode (GhostStyle in ghost.py):
         # red goes straight for pacman
@@ -442,7 +446,7 @@ class Maze:
             else:
                 self.player = Player(
                     Coordinates(player_position[0], player_position[1]),
-                    self.args.lives, map_dimensions)
+                    player_lives, map_dimensions)
                 break
 
         n_pacgums: int = self.args.pacgum
